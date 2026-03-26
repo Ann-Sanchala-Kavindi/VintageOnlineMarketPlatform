@@ -450,14 +450,14 @@
                     <input type="text" id="name" placeholder="Product Name" required>
                 </div>
                 <div class="form-group">
-                    <input type="number" id="price" placeholder="Price" step="0.01" required>
+                    <input type="number" id="price" placeholder="Price" step="0.01" min="0.01" required>
                 </div>
                 <div class="checkbox-group">
                     <input type="checkbox" id="available">
                     <label for="available">Available</label>
                 </div>
                 <div class="form-group">
-                    <input type="number" id="quantity" placeholder="Quantity" required>
+                    <input type="number" id="quantity" placeholder="Quantity" min="0" step="1" required>
                 </div>
                 <div class="button-group">
                     <button type="submit" id="productSubmitButton" class="btn-primary">Add Product</button>

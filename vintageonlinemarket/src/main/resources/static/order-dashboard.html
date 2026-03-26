@@ -355,10 +355,10 @@
         <input type="date" id="orderDate" required>
       </div>
       <div class="form-group">
-        <input type="text" id="status" placeholder="Status (e.g., pending, completed, cancelled)" required>
+        <input type="text" id="status" placeholder="Status (pending or shipped)" required>
       </div>
       <div class="form-group">
-        <input type="number" id="totalAmount" placeholder="Total Amount" step="0.01" required>
+        <input type="number" id="totalAmount" placeholder="Total Amount" step="0.01" min="0.01" required>
       </div>
       <button type="submit" class="btn-primary">Save Order</button>
     </form>
@@ -399,7 +399,7 @@
 
   function getStatusClass(status) {
       const statusLower = status.toLowerCase();
-      if (statusLower.includes('completed') || statusLower.includes('delivered')) {
+      if (statusLower.includes('completed') || statusLower.includes('shipped')) {
           return 'status-completed';
       } else if (statusLower.includes('cancelled') || statusLower.includes('rejected')) {
           return 'status-cancelled';
@@ -443,13 +443,23 @@
   document.getElementById('orderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('orderId').value;
+      const status = document.getElementById('status').value.trim().toLowerCase();
+      const totalAmount = parseFloat(document.getElementById('totalAmount').value);
+
+      // Validate status
+      if (!['pending', 'shipped'].includes(status)) {
+          alert('Error: Status must be either "pending" or "shipped".');
+          return;
+      }
+
       const method = id ? 'PUT' : 'POST';
       const url = id ? `http://localhost:8080/api/orders/${id}` : 'http://localhost:8080/api/orders';
       const order = {
           orderDate: new Date(document.getElementById('orderDate').value),
           status: document.getElementById('status').value,
-          totalAmount: parseFloat(document.getElementById('totalAmount').value)
+          totalAmount: totalAmount
       };
+
       try {
           const res = await fetch(url, {
               method,

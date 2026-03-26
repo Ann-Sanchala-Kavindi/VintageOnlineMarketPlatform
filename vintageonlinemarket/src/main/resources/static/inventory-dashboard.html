@@ -18,7 +18,6 @@
             overflow-x: hidden;
         }
 
-        /* Navbar */
         nav {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(20px);
@@ -60,7 +59,6 @@
             color: #667eea;
         }
 
-        /* Hero Section */
         .hero {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             padding: 4rem 2rem;
@@ -98,14 +96,12 @@
             margin-bottom: 0.5rem;
         }
 
-        /* Container */
         .container {
             max-width: 1200px;
             margin: 0 auto;
             padding: 3rem 2rem;
         }
 
-        /* Form Card */
         .form-card {
             background: white;
             border-radius: 20px;
@@ -163,7 +159,6 @@
             box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
         }
 
-        /* Table */
         .table-card {
             background: white;
             border-radius: 20px;
@@ -236,7 +231,6 @@
             box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
         }
 
-        /* Footer */
         footer {
             background: #1f2937;
             color: white;
@@ -245,7 +239,6 @@
             margin-top: 4rem;
         }
 
-        /* Loading State */
         .loading {
             text-align: center;
             padding: 3rem;
@@ -266,7 +259,6 @@
             to { transform: rotate(360deg); }
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .hero h1 {
                 font-size: 2rem;
@@ -313,176 +305,256 @@
                 <input type="text" id="name" placeholder="Item Name" required>
             </div>
             <div class="form-group">
-                <input type="number" id="price" placeholder="Price" step="0.01" required>
+                <input type="number" id="price" placeholder="Price" step="0.01" min="0.01" required>
             </div>
             <div class="form-group">
-                <input type="number" id="quantity" placeholder="Quantity" min="0" required>
+                <input type="number" id="stockQuantity" placeholder="Stock Quantity" min="0" step="1" required>
             </div>
             <button type="submit" class="btn-primary">Save Inventory</button>
         </form>
+
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(102, 126, 234, 0.1);">
+            <h3 style="margin-bottom: 1rem; color: #667eea;">Quick Stock Update</h3>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="number" id="quickStockId" placeholder="Inventory ID" min="1" style="flex: 1; padding: 0.5rem; border: 2px solid rgba(102, 126, 234, 0.2); border-radius: 8px;">
+                <input type="number" id="quickStockQuantity" placeholder="New Quantity" min="0" step="1" style="flex: 1; padding: 0.5rem; border: 2px solid rgba(102, 126, 234, 0.2); border-radius: 8px;">
+                <button onclick="quickUpdateStock()" style="padding: 0.5rem 1rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border: none; border-radius: 8px; cursor: pointer;">Update Stock</button>
+            </div>
+            </form>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="inventory">
+                <tr>
+                    <td colspan="5">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <p>Loading inventory...</p>
+                     </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <div class="table-card">
-        <table>
-            <thead>
+    <footer>
+        <p>&copy; 2025 VintageOnlineMarket. All rights reserved.</p>
+    </footer>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || !user.aId) window.location.href = '/login.html';
+
+        async function fetchData(url, divId, template) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                const data = await res.json();
+                console.log('Fetched inventory data:', data);
+                const div = document.getElementById(divId);
+                div.innerHTML = '';
+                if (data.length === 0) {
+                    div.innerHTML = '<tr><td colspan="5" class="loading">No inventory items found</td></tr>';
+                    return;
+                }
+                data.forEach(item => {
+                    div.innerHTML += template(item);
+                });
+            } catch (error) {
+                console.error('Fetch error:', error);
+                document.getElementById(divId).innerHTML = `<tr><td colspan="5" class="loading" style="color: #ef4444;">Error loading data: ${error.message}</td></tr>`;
+            }
+        }
+
+        fetchData('http://localhost:8080/api/inventories', 'inventory', inv => `
             <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Price</th>
-                <th>Quantity</th>
-                <th>Actions</th>
-            </tr>
-            </thead>
-            <tbody id="inventory">
-            <tr>
-                <td colspan="5">
-                    <div class="loading">
-                        <div class="spinner"></div>
-                        <p>Loading inventory...</p>
-                    </div>
+                <td>${inv.inId || 'N/A'}</td>
+                <td>${inv.name || 'N/A'}</td>
+                <td>$${inv.price !== undefined ? Number(inv.price).toFixed(2) : '0.00'}</td>
+                <td>${inv.stockQuantity !== undefined ? inv.stockQuantity : 0}</td>
+                <td>
+                    <button onclick="editInventory(${inv.inId || 0}, '${inv.name || ''}', ${inv.price || 0}, ${inv.stockQuantity || 0})" class="btn-edit">Edit</button>
+                    <button onclick="deleteInventory(${inv.inId || 0})" class="btn-delete">Delete</button>
                 </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
+            </tr>`);
 
-<footer>
-    <p>&copy; 2025 VintageOnlineMarket. All rights reserved.</p>
-</footer>
+        document.getElementById('inventoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('inId').value;
+            const price = parseFloat(document.getElementById('price').value);
+            const stockQuantity = parseInt(document.getElementById('stockQuantity').value);
 
-<script>
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (!user || !user.aId) window.location.href = '/login.html';
-
-    async function fetchData(url, divId, template) {
-        try {
-            const res = await fetch(url);
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            const data = await res.json();
-            console.log('Fetched inventory data:', data); // Debug log
-            const div = document.getElementById(divId);
-            div.innerHTML = '';
-            if (data.length === 0) {
-                div.innerHTML = '<tr><td colspan="5" class="loading">No inventory items found</td></tr>';
+            // Client-side validation
+            if (price < 0.01) {
+                alert('Error: Price must be at least 0.01.');
                 return;
             }
-            data.forEach(item => {
-                div.innerHTML += template(item);
-            });
-        } catch (error) {
-            console.error('Fetch error:', error);
-            document.getElementById(divId).innerHTML = `<tr><td colspan="5" class="loading" style="color: #ef4444;">Error loading data: ${error.message}</td></tr>`;
-        }
-    }
+            if (isNaN(stockQuantity) || stockQuantity < 0) {
+                alert('Error: Stock Quantity must be a non-negative integer.');
+                return;
+            }
 
-    fetchData('http://localhost:8080/api/inventories', 'inventory', inv => `
-        <tr>
-            <td>${inv.inId || 'N/A'}</td>
-            <td>${inv.name || 'N/A'}</td>
-            <td>$${inv.price !== undefined ? inv.price : 'N/A'}</td>
-            <td>${inv.quantity !== undefined ? inv.quantity : 'N/A'}</td>
-            <td>
-                <button onclick="editInventory(${inv.inId || 0}, '${inv.name || ''}', ${inv.price || 0}, ${inv.quantity || 0})" class="btn-edit">Edit</button>
-                <button onclick="deleteInventory(${inv.inId || 0})" class="btn-delete">Delete</button>
-            </td>
-        </tr>`);
-
-    document.getElementById('inventoryForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const id = document.getElementById('inId').value;
-        const method = id ? 'PUT' : 'POST';
-        const url = id ? `http://localhost:8080/api/inventories/${id}` : 'http://localhost:8080/api/inventories';
-        const inventory = {
-            name: document.getElementById('name').value,
-            price: parseFloat(document.getElementById('price').value),
-            quantity: parseInt(document.getElementById('quantity').value)
-        };
-        try {
-            const res = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(inventory)
-            });
-            if (!res.ok) throw new Error('Failed to save inventory');
-            const savedInventory = await res.json(); // Get the updated item
-            console.log('API response for save:', savedInventory); // Debug log
-            console.log('API quantity check:', savedInventory.quantity, 'Fallback quantity:', inventory.quantity); // Specific debug
-            // Validate and update table with guaranteed fallback
-            const safeInventory = {
-                inId: savedInventory.inId || 'N/A',
-                name: savedInventory.name || 'N/A',
-                price: savedInventory.price !== undefined ? savedInventory.price : 'N/A',
-                quantity: savedInventory.quantity !== undefined ? parseInt(savedInventory.quantity) : (inventory.quantity || 0)
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `http://localhost:8080/api/inventories/${id}` : 'http://localhost:8080/api/inventories';
+            const inventory = {
+                name: document.getElementById('name').value,
+                price: price,
+                stockQuantity: stockQuantity
             };
-            console.log('Safe inventory:', safeInventory); // Log final data
-            const div = document.getElementById('inventory');
-            if (id) {
-                // Update existing row
-                const row = Array.from(div.getElementsByTagName('tr')).find(r => r.cells[0].textContent === id.toString());
-                if (row) {
-                    row.innerHTML = `
-                        <td>${safeInventory.inId}</td>
-                        <td>${safeInventory.name}</td>
-                        <td>$${safeInventory.price}</td>
-                        <td>${safeInventory.quantity}</td>
-                        <td>
-                            <button onclick="editInventory(${safeInventory.inId === 'N/A' ? 0 : safeInventory.inId}, '${safeInventory.name}', ${safeInventory.price === 'N/A' ? 0 : safeInventory.price}, ${safeInventory.quantity})" class="btn-edit">Edit</button>
-                            <button onclick="deleteInventory(${safeInventory.inId === 'N/A' ? 0 : safeInventory.inId})" class="btn-delete">Delete</button>
-                        </td>`;
+            console.log('Sending inventory data:', inventory); // Debug log
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(inventory)
+                });
+                if (!res.ok) {
+                    const errorText = await res.text();
+                    throw new Error(`Failed to save inventory: ${errorText}`);
                 }
-            } else {
-                // Add new row
-                div.innerHTML += `
+                const savedInventory = await res.json();
+                console.log('API response:', savedInventory); // Debug log
+
+                // Prepare data for table update
+                const safeInventory = {
+                    inId: savedInventory.inId || id || 'N/A',
+                    name: savedInventory.name || inventory.name,
+                    price: savedInventory.price !== undefined ? Number(savedInventory.price).toFixed(2) : Number(inventory.price).toFixed(2),
+                    stockQuantity: savedInventory.stockQuantity !== undefined ? savedInventory.stockQuantity : inventory.stockQuantity
+                };
+                console.log('Table update data:', safeInventory); // Debug log
+
+                const div = document.getElementById('inventory');
+                if (id) {
+                    // Update existing row
+                    const row = Array.from(div.getElementsByTagName('tr')).find(r => r.cells[0].textContent === id.toString());
+                    if (row) {
+                        row.innerHTML = `
+                            <td>${safeInventory.inId}</td>
+                            <td>${safeInventory.name}</td>
+                            <td>$${safeInventory.price}</td>
+                            <td>${safeInventory.stockQuantity}</td>
+                            <td>
+                                <button onclick="editInventory(${safeInventory.inId}, '${safeInventory.name}', ${safeInventory.price}, ${safeInventory.stockQuantity})" class="btn-edit">Edit</button>
+                                <button onclick="deleteInventory(${safeInventory.inId})" class="btn-delete">Delete</button>
+                            </td>`;
+                    }
+                } else {
+                    // Add new row
+                    div.innerHTML += `
+                        <tr>
+                            <td>${safeInventory.inId}</td>
+                            <td>${safeInventory.name}</td>
+                            <td>$${safeInventory.price}</td>
+                            <td>${safeInventory.stockQuantity}</td>
+                            <td>
+                                <button onclick="editInventory(${safeInventory.inId}, '${safeInventory.name}', ${safeInventory.price}, ${safeInventory.stockQuantity})" class="btn-edit">Edit</button>
+                                <button onclick="deleteInventory(${safeInventory.inId})" class="btn-delete">Delete</button>
+                            </td>
+                        </tr>`;
+                }
+
+                // Reset form for new entry if adding
+                if (!id) {
+                    document.getElementById('inventoryForm').reset();
+                    document.getElementById('inId').value = '';
+                }
+
+                // Re-fetch to ensure consistency
+                await fetchData('http://localhost:8080/api/inventories', 'inventory', inv => `
                     <tr>
-                        <td>${safeInventory.inId}</td>
-                        <td>${safeInventory.name}</td>
-                        <td>$${safeInventory.price}</td>
-                        <td>${safeInventory.quantity}</td>
+                        <td>${inv.inId || 'N/A'}</td>
+                        <td>${inv.name || 'N/A'}</td>
+                        <td>$${inv.price !== undefined ? Number(inv.price).toFixed(2) : '0.00'}</td>
+                        <td>${inv.stockQuantity !== undefined ? inv.stockQuantity : 0}</td>
                         <td>
-                            <button onclick="editInventory(${safeInventory.inId === 'N/A' ? 0 : safeInventory.inId}, '${safeInventory.name}', ${safeInventory.price === 'N/A' ? 0 : safeInventory.price}, ${safeInventory.quantity})" class="btn-edit">Edit</button>
-                            <button onclick="deleteInventory(${safeInventory.inId === 'N/A' ? 0 : safeInventory.inId})" class="btn-delete">Delete</button>
+                            <button onclick="editInventory(${inv.inId || 0}, '${inv.name || ''}', ${inv.price || 0}, ${inv.stockQuantity || 0})" class="btn-edit">Edit</button>
+                            <button onclick="deleteInventory(${inv.inId || 0})" class="btn-delete">Delete</button>
                         </td>
-                    </tr>`;
+                    </tr>`);
+            } catch (error) {
+                console.error('Save error:', error);
+                alert('Error: ' + error.message);
             }
-            // Reset form for new entry if adding
-            if (!id) {
-                document.getElementById('inventoryForm').reset();
-                document.getElementById('inId').value = '';
+        });
+
+        window.editInventory = (id, name, price, stockQuantity) => {
+            document.getElementById('inId').value = id;
+            document.getElementById('name').value = name;
+            document.getElementById('price').value = price;
+            document.getElementById('stockQuantity').value = stockQuantity;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.deleteInventory = (id) => {
+            if (confirm('Delete inventory item ' + id + '?')) {
+                fetch(`http://localhost:8080/api/inventories/${id}`, { method: 'DELETE' })
+                    .then(() => location.reload())
+                    .catch(error => alert('Error: ' + error.message));
             }
-            // Re-fetch to ensure consistency
-            await fetchData('http://localhost:8080/api/inventories', 'inventory', inv => `
-                <tr>
-                    <td>${inv.inId || 'N/A'}</td>
-                    <td>${inv.name || 'N/A'}</td>
-                    <td>$${inv.price !== undefined ? inv.price : 'N/A'}</td>
-                    <td>${inv.quantity !== undefined ? inv.quantity : 'N/A'}</td>
-                    <td>
-                        <button onclick="editInventory(${inv.inId || 0}, '${inv.name || ''}', ${inv.price || 0}, ${inv.quantity || 0})" class="btn-edit">Edit</button>
-                        <button onclick="deleteInventory(${inv.inId || 0})" class="btn-delete">Delete</button>
-                    </td>
-                </tr>`);
-        } catch (error) {
-            console.error('Save error:', error); // Debug log
-            alert('Error: ' + error.message);
-        }
-    });
+        };
 
-    window.editInventory = (id, name, price, quantity) => {
-        document.getElementById('inId').value = id;
-        document.getElementById('name').value = name;
-        document.getElementById('price').value = price;
-        document.getElementById('quantity').value = quantity;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+        window.quickUpdateStock = async () => {
+            const id = document.getElementById('quickStockId').value;
+            const quantity = document.getElementById('quickStockQuantity').value;
 
-    window.deleteInventory = (id) => {
-        if (confirm('Delete inventory item ' + id + '?')) {
-            fetch(`http://localhost:8080/api/inventories/${id}`, { method: 'DELETE' })
-                .then(() => location.reload())
-                .catch(error => alert('Error: ' + error.message));
-        }
-    };
-</script>
+            if (!id || quantity === '') {
+                alert('Please enter both Inventory ID and Quantity');
+                return;
+            }
+
+            const quantityNum = parseInt(quantity);
+            if (quantityNum < 0) {
+                alert('Quantity must be non-negative');
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:8080/api/inventories/${id}/stock`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ quantity: quantityNum })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const updatedInventory = await response.json();
+                alert(`Stock updated successfully! New quantity: ${updatedInventory.stockQuantity}`);
+
+                // Clear the form
+                document.getElementById('quickStockId').value = '';
+                document.getElementById('quickStockQuantity').value = '';
+
+                // Refresh the table
+                await fetchData('http://localhost:8080/api/inventories', 'inventory', inv => `
+                    <tr>
+                        <td>${inv.inId || 'N/A'}</td>
+                        <td>${inv.name || 'N/A'}</td>
+                        <td>$${inv.price !== undefined ? Number(inv.price).toFixed(2) : '0.00'}</td>
+                        <td>${inv.stockQuantity !== undefined ? inv.stockQuantity : 0}</td>
+                        <td>
+                            <button onclick="editInventory(${inv.inId || 0}, '${inv.name || ''}', ${inv.price || 0}, ${inv.stockQuantity || 0})" class="btn-edit">Edit</button>
+                            <button onclick="deleteInventory(${inv.inId || 0})" class="btn-delete">Delete</button>
+                        </td>
+                    </tr>`);
+            } catch (error) {
+                console.error('Stock update error:', error);
+                alert('Error updating stock: ' + error.message);
+            }
+        };
+    </script>
 </body>
 </html>
